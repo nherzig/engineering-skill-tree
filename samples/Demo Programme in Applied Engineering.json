@@ -604,128 +604,358 @@
   "streams": [
     {
       "name": "Computing",
-      "color": "#7255d8"
+      "color": "#0713cb"
     },
     {
       "name": "Instrumentation",
-      "color": "#2565b9"
+      "color": "#ff9200"
     },
     {
       "name": "Automation",
-      "color": "#157968"
+      "color": "#ca21e8"
     },
     {
       "name": "Machines",
-      "color": "#aa427e"
+      "color": "#ff3323"
     },
     {
       "name": "Energy Systems",
-      "color": "#a65e18"
+      "color": "#0fed8d"
     },
     {
       "name": "Design Studio",
-      "color": "#485980"
+      "color": "#fefe00"
     }
   ],
   "edges": [
     {
-      "type": "progression",
       "from": "DEMO101",
-      "to": "DEMO111"
+      "to": "DEMO111",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO102",
-      "to": "DEMO201"
+      "to": "DEMO201",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO103",
-      "to": "DEMO112"
+      "to": "DEMO112",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO104",
-      "to": "DEMO202"
+      "to": "DEMO202",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO112",
-      "to": "DEMO213"
+      "to": "DEMO213",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO111",
-      "to": "DEMO211"
+      "to": "DEMO211",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO203",
-      "to": "DEMO212"
+      "to": "DEMO212",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO202",
-      "to": "DEMO302"
+      "to": "DEMO302",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO204",
-      "to": "DEMO303"
+      "to": "DEMO303",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO201",
-      "to": "DEMO301"
+      "to": "DEMO301",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO302",
-      "to": "DEMO312"
+      "to": "DEMO312",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO303",
-      "to": "DEMO316"
+      "to": "DEMO316",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO301",
-      "to": "DEMO311"
+      "to": "DEMO311",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO311",
-      "to": "DEMO401"
+      "to": "DEMO401",
+      "type": "progression"
     },
     {
-      "type": "progression",
       "from": "DEMO320",
-      "to": "DEMO420"
+      "to": "DEMO420",
+      "type": "progression"
     },
     {
-      "type": "pathway",
       "from": "DEMO112",
-      "to": "DEMO215"
+      "to": "DEMO215",
+      "type": "pathway"
     },
     {
-      "type": "pathway",
       "from": "DEMO114",
-      "to": "DEMO216"
+      "to": "DEMO216",
+      "type": "pathway"
     },
     {
-      "type": "pathway",
       "from": "DEMO211",
-      "to": "DEMO402"
+      "to": "DEMO402",
+      "type": "pathway"
     },
     {
-      "type": "pathway",
       "from": "DEMO303",
-      "to": "DEMO405"
+      "to": "DEMO405",
+      "type": "pathway"
     }
   ],
   "positions": {},
   "radialPositions": {},
+  "settings": {
+    "optional": true,
+    "labels": true,
+    "nodeSize": 176,
+    "gapX": 26,
+    "gapY": 46,
+    "mode": "automatic",
+    "layout": "vertical",
+    "creditSize": true,
+    "hiddenStreams": [],
+    "highlight": "",
+    "hiddenEdges": []
+  },
   "sources": [],
-  "deletedCodes": []
+  "deletedCodes": [],
+  "skillTreeBuilder": {
+    "app": "Skill Tree Builder",
+    "formatVersion": 2,
+    "programme": {
+      "code": "",
+      "institution": "",
+      "notes": ""
+    },
+    "display": {
+      "theme": "dark",
+      "layout": "vertical",
+      "layoutMode": "auto",
+      "creditSize": true,
+      "nodeWidth": 176,
+      "nodeHeight": 70,
+      "hSpacing": 26,
+      "vSpacing": 46,
+      "yearGap": 34,
+      "laneFactor": 1.35,
+      "maxPerRow": 7,
+      "showYearLabels": true,
+      "showTermLabels": true,
+      "showPoolBadges": true,
+      "showCredits": false,
+      "showOptional": true,
+      "showUnassigned": true,
+      "showLegend": true,
+      "edgeVisible": {
+        "prerequisite": true,
+        "progression": true,
+        "pathway": true
+      },
+      "highlightStream": null,
+      "newEdgeType": "progression"
+    },
+    "streams": [
+      {
+        "name": "Computing",
+        "id": "s-6xktdz5jai",
+        "keywords": ""
+      },
+      {
+        "name": "Instrumentation",
+        "id": "s-qjompt9jai",
+        "keywords": ""
+      },
+      {
+        "name": "Automation",
+        "id": "s-67qvupxjai",
+        "keywords": ""
+      },
+      {
+        "name": "Machines",
+        "id": "s-5y27a9tjai",
+        "keywords": ""
+      },
+      {
+        "name": "Energy Systems",
+        "id": "s-0gwh21ajai",
+        "keywords": ""
+      },
+      {
+        "name": "Design Studio",
+        "id": "s-xmxll01jai",
+        "keywords": ""
+      }
+    ],
+    "modules": {
+      "DEMO101": {
+        "origin": "app"
+      },
+      "DEMO102": {
+        "origin": "app"
+      },
+      "DEMO103": {
+        "origin": "app"
+      },
+      "DEMO104": {
+        "origin": "app"
+      },
+      "DEMO105": {
+        "origin": "app"
+      },
+      "DEMO106": {
+        "origin": "app"
+      },
+      "DEMO111": {
+        "origin": "app"
+      },
+      "DEMO112": {
+        "origin": "app"
+      },
+      "DEMO113": {
+        "origin": "app"
+      },
+      "DEMO114": {
+        "origin": "app"
+      },
+      "DEMO115": {
+        "origin": "app"
+      },
+      "DEMO201": {
+        "origin": "app"
+      },
+      "DEMO202": {
+        "origin": "app"
+      },
+      "DEMO203": {
+        "origin": "app"
+      },
+      "DEMO204": {
+        "origin": "app"
+      },
+      "DEMO205": {
+        "origin": "app"
+      },
+      "DEMO206": {
+        "origin": "app"
+      },
+      "DEMO211": {
+        "origin": "app"
+      },
+      "DEMO212": {
+        "origin": "app"
+      },
+      "DEMO213": {
+        "origin": "app"
+      },
+      "DEMO214": {
+        "origin": "app"
+      },
+      "DEMO215": {
+        "origin": "app"
+      },
+      "DEMO216": {
+        "origin": "app"
+      },
+      "DEMO301": {
+        "origin": "app"
+      },
+      "DEMO302": {
+        "origin": "app"
+      },
+      "DEMO303": {
+        "origin": "app"
+      },
+      "DEMO304": {
+        "origin": "app"
+      },
+      "DEMO305": {
+        "origin": "app"
+      },
+      "DEMO311": {
+        "origin": "app"
+      },
+      "DEMO312": {
+        "origin": "app"
+      },
+      "DEMO313": {
+        "origin": "app"
+      },
+      "DEMO314": {
+        "origin": "app"
+      },
+      "DEMO315": {
+        "origin": "app"
+      },
+      "DEMO316": {
+        "origin": "app"
+      },
+      "DEMO320": {
+        "origin": "app"
+      },
+      "DEMO401": {
+        "origin": "app"
+      },
+      "DEMO402": {
+        "origin": "app"
+      },
+      "DEMO403": {
+        "origin": "app"
+      },
+      "DEMO404": {
+        "origin": "app"
+      },
+      "DEMO405": {
+        "origin": "app"
+      },
+      "DEMO406": {
+        "origin": "app"
+      },
+      "DEMO411": {
+        "origin": "app"
+      },
+      "DEMO412": {
+        "origin": "app"
+      },
+      "DEMO413": {
+        "origin": "app"
+      },
+      "DEMO414": {
+        "origin": "app"
+      },
+      "DEMO415": {
+        "origin": "app"
+      },
+      "DEMO416": {
+        "origin": "app"
+      },
+      "DEMO420": {
+        "origin": "app"
+      }
+    },
+    "importInfo": null,
+    "created": "2026-12-02T19:20:28.842Z",
+    "modified": "2026-12-02T19:20:28.842Z"
+  }
 }

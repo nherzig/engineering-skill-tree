@@ -1,103 +1,129 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Engineering Skill Tree Builder</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <title>Skill Tree Builder</title>
+  <link rel="stylesheet" href="app/css/app.css">
 </head>
 <body>
-  <header class="masthead">
-    <div class="brand">
-      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 8v7m0 0L8 23m8-8 8 8" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="7" r="3.2" fill="currentColor"/><circle cx="8" cy="24" r="3.2" fill="currentColor"/><circle cx="24" cy="24" r="3.2" fill="currentColor"/></svg></span>
-      <div><strong>Engineering Skill Tree</strong><span>Programme editor</span></div>
+  <header id="toolbar">
+    <div class="brand"><span class="logo">◆</span><span>Skill Tree Builder</span></div>
+    <div class="tb-group">
+      <button id="btn-new" class="tb" title="New project">📄<span>New</span></button>
+      <button id="btn-open" class="tb" title="Open project (Ctrl+O)">📂<span>Open</span></button>
+      <button id="btn-save" class="tb" title="Save project (Ctrl+S)">💾<span>Save</span></button>
+      <button id="btn-saveas" class="tb" title="Save project as… (Ctrl+Shift+S)">⧉<span>Save as</span></button>
     </div>
-    <div class="file-actions">
-      <button id="newProject">New</button>
-      <button id="openProject">Open project</button>
-      <button id="saveProject">Save project</button>
-      <button id="importExcel" class="primary">Import Excel</button>
-      <details id="exportMenu" class="menu"><summary>Export <span aria-hidden="true">⌄</span></summary>
-        <div class="menu-items">
-          <button data-export="png">High-resolution PNG</button>
-          <button data-export="svg">Vector SVG</button>
-          <button data-export="excel">Module data · Excel</button>
-          <button data-export="powerpoint">Editable PowerPoint</button>
-        </div>
-      </details>
+    <div class="tb-group">
+      <button id="btn-import" class="tb accent" title="Import an Excel spreadsheet">📊<span>Import Excel</span></button>
     </div>
+    <div class="tb-group">
+      <button id="btn-undo" class="tb" title="Undo (Ctrl+Z)">↶<span>Undo</span></button>
+      <button id="btn-redo" class="tb" title="Redo (Ctrl+Y)">↷<span>Redo</span></button>
+    </div>
+    <div class="tb-group">
+      <button id="btn-add" class="tb" title="Add a module">＋<span>Module</span></button>
+      <label class="tb-select" title="Type used when you drag from a module's ⊕ handle to create a connection">Link:
+        <select id="new-edge-type">
+          <option value="prerequisite">Formal prerequisite</option>
+          <option value="progression">Learning progression</option>
+          <option value="pathway">Suggested pathway</option>
+        </select>
+      </label>
+    </div>
+    <div class="tb-group">
+      <label class="tb-select" title="Arrangement of the tree">View:
+        <select id="layout-kind">
+          <option value="vertical">Vertical ↑</option>
+          <option value="horizontal">Horizontal →</option>
+          <option value="radial">Semicircle ◠</option>
+        </select>
+      </label>
+      <button id="btn-autolayout" class="tb" title="Regenerate the automatic layout for the current arrangement">⟲<span>Auto layout</span></button>
+      <label class="tb-select" title="Switch between the automatic layout and your manual arrangement">Layout:
+        <select id="layout-mode"><option value="auto">Automatic</option><option value="manual">Manual</option></select>
+      </label>
+    </div>
+    <div class="tb-group seg">
+      <button class="tb active" data-mode="graph" title="Skill tree view">🌳<span>Tree</span></button>
+      <button class="tb" data-mode="table" title="Table view — inspect and edit module data">▦<span>Table</span></button>
+      <button class="tb" data-mode="connections" title="Connections — list and edit every connection">⇄<span>Connections</span></button>
+    </div>
+    <div class="tb-group export-wrap">
+      <button id="btn-export" class="tb accent" title="Export">⇪<span>Export ▾</span></button>
+      <div id="export-menu" class="menu" hidden>
+        <button data-export="png">🖼 PNG image (high resolution)</button>
+        <button data-export="svg">✒ SVG vector image</button>
+        <button data-export="pptx">📽 PowerPoint (editable shapes)</button>
+        <button data-export="xlsx">📊 Excel workbook (module data)</button>
+        <button data-export="json">💾 Project file (.json)</button>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <span id="doc-name" class="doc-name"></span>
+    <button id="btn-help" class="tb" title="Quick guide">?<span>Help</span></button>
   </header>
-  <section class="project-bar" aria-label="Programme">
-    <div class="programme">
-      <div class="programme-heading"><h1 id="projectName">Untitled programme</h1><button id="renameProject" class="quiet small" aria-label="Rename programme" title="Rename programme">✎</button></div>
-      <p id="projectMeta"></p>
-    </div>
-    <div class="tabs" aria-label="Workspace view">
-      <button data-view="graph" aria-pressed="true">Skill tree</button>
-      <button data-view="table" aria-pressed="false">Modules</button>
-      <button data-view="connections" aria-pressed="false">Connections</button>
-    </div>
-  </section>
-  <main class="workspace">
-    <aside class="sidebar left" aria-label="Display and streams">
-      <div class="sidebar-content">
-        <section class="panel">
-          <div class="panel-heading"><h2>Engineering streams</h2><button class="small quiet" id="addStream" title="Add stream" aria-label="Add stream">＋</button></div>
-          <div id="streamList"></div>
-        </section>
-        <section class="panel">
-          <div class="panel-heading"><h2>Display</h2></div>
-          <div id="displaySettings" class="settings"></div>
-        </section>
-        <section class="panel legend">
-          <div class="panel-heading"><h2>Graph legend</h2></div>
-          <div class="legend-row"><span class="node-key"></span>Core module</div>
-          <div class="legend-row"><span class="node-key dashed"></span>Optional / option pool</div>
-          <div class="legend-row"><span class="edge-key formal"></span>Formal prerequisite</div>
-          <div class="legend-row"><span class="edge-key progression"></span>Learning progression</div>
-          <div class="legend-row"><span class="edge-key pathway"></span>Suggested pathway</div>
-        </section>
-      </div>
-    </aside>
-    <section class="editor" aria-label="Editor">
-      <div class="toolbar">
-        <div class="tool-group">
-          <button id="undo" class="quiet" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-          <button id="redo" class="quiet" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
-        </div>
-        <div class="tool-group">
-          <button id="autoLayout" title="Switch to automatic layout">Automatic layout</button>
-          <select id="layoutPicker" aria-label="Layout style" title="Layout style">
-            <option value="vertical">Vertical</option>
-            <option value="radial">Semicircle</option>
-          </select>
-          <button id="addModule">＋ Module</button>
-          <button id="addConnection">＋ Connection</button>
-        </div>
-      </div>
-      <div id="graphPanel" class="graph-panel">
-        <svg id="viewport" aria-label="Interactive engineering skill tree" xmlns="http://www.w3.org/2000/svg">
-          <g id="svgDefs"></g>
-          <g id="drawing"></g>
+
+  <main id="main">
+    <aside id="left-panel" class="panel left"></aside>
+
+    <section id="workspace">
+      <div id="canvas">
+        <svg id="graph" xmlns="http://www.w3.org/2000/svg">
+          <g id="viewport"><g id="content"></g><g id="overlay"></g></g>
         </svg>
-        <div id="emptyGraph" class="empty-state" hidden></div>
-        <div class="graph-footer">
-          <select id="goToYear" class="direction" aria-label="Jump to academic year" title="Jump to academic year"></select>
-          <div class="zoom" aria-label="Zoom controls">
-            <button id="zoomOut" aria-label="Zoom out">−</button><output id="zoomLevel">100%</output><button id="zoomIn" aria-label="Zoom in">＋</button><button id="fit">Fit</button>
+        <div id="legend-box" class="legend-box" hidden>
+          <button id="legend-toggle" class="legend-toggle" title="Show/hide legend">Legend</button>
+          <svg id="legend-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="zoom-ctl">
+          <button id="zoom-out" title="Zoom out (-)">−</button>
+          <span id="zoom-level">100%</span>
+          <button id="zoom-in" title="Zoom in (+)">+</button>
+          <button id="zoom-fit" title="Fit to screen (F)">⤢</button>
+        </div>
+        <div id="welcome" class="welcome">
+          <div class="welcome-card">
+            <div class="logo big">◆</div>
+            <h1>Skill Tree Builder</h1>
+            <p>Turn a degree programme spreadsheet into an interactive, editable skill tree.</p>
+            <div class="welcome-btns">
+              <button id="w-import" class="btn primary">📊 Import an Excel spreadsheet</button>
+              <button id="w-open" class="btn">📂 Open a saved project</button>
+              <button id="w-sample" class="btn">✨ Open the example (fictional demo programme)</button>
+              <button id="w-empty" class="btn ghost">＋ Start with an empty programme</button>
+            </div>
+            <p class="hint">You can also drag a .xlsx or .json file onto this window.</p>
           </div>
         </div>
       </div>
-      <div id="tablePanel" class="table-panel" hidden></div>
-      <footer class="status-bar"><span id="status" role="status">Ready</span><span id="viewStats"></span></footer>
+      <div id="table-view"></div>
+      <div id="connections-view"></div>
     </section>
-    <aside class="sidebar right" aria-label="Properties">
-      <div class="sidebar-content" id="inspector"></div>
-    </aside>
+
+    <aside id="right-panel" class="panel right"></aside>
   </main>
-  <input type="file" id="excelFile" accept=".xlsx,.xlsm" hidden>
-  <input type="file" id="projectFile" accept=".json,application/json" hidden>
-  <dialog id="dialog"></dialog>
+
+  <div id="toasts"></div>
+
+  <datalist id="dl-terms"><option value="T1"><option value="T2"><option value="T3"><option value="T1+T2"></datalist>
+  <datalist id="dl-status"><option value="Core"><option value="Optional"><option value="1A"><option value="1B"><option value="2A"><option value="2B"><option value="Option set A"><option value="Option set B"></datalist>
+  <datalist id="brand-colours"><option value="#ff3323"><option value="#ff9200"><option value="#fefe00"><option value="#ff00c5"><option value="#ca21e8"><option value="#0713cb"><option value="#00ffff"><option value="#0fed8d"><option value="#f5c48a"><option value="#5b3046"><option value="#a193f2"><option value="#6f7587"><option value="#003b4a"><option value="#3f77ca"><option value="#6b8400"><option value="#a7d936"><option value="#32d8c5"><option value="#033803"></datalist>
+
+  <script src="app/vendor/xlsx.full.min.js"></script>
+  <script src="app/vendor/pptxgen.bundle.js"></script>
+  <script src="app/js/fonts.js"></script>
+  <script src="app/js/util.js"></script>
+  <script src="app/js/model.js"></script>
+  <script src="app/js/codex.js"></script>
+  <script src="app/js/importer.js"></script>
+  <script src="app/js/layout.js"></script>
+  <script src="app/js/render.js"></script>
+  <script src="app/js/editor.js"></script>
+  <script src="app/js/panels.js"></script>
+  <script src="app/js/export.js"></script>
+  <script src="samples/sample-project.js" onerror="void 0"></script>
+  <script src="app/js/app.js"></script>
 </body>
 </html>

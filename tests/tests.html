@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Skill Tree Builder — tests</title>
+<style>
+  body { font-family: Inter, 'Segoe UI', system-ui, sans-serif; background: #011f01; color: #EAE5DD; padding: 20px; }
+  .pass { color: #0FED8D; } .fail { color: #FF857B; font-weight: bold; }
+  li { margin: 3px 0; } h1 { font-size: 20px; } h2 { font-size: 15px; margin-top: 18px; color: #32D8C5; }
+</style>
+</head>
+<body>
+<h1>Skill Tree Builder — automated checks</h1>
+<p id="summary">Running…</p>
+<div id="out"></div>
+<!-- Needs a local web server (see README → Testing) because it fetches the sample files. -->
+<script src="../app/vendor/xlsx.full.min.js"></script>
+<script src="../app/vendor/pptxgen.bundle.js"></script>
+<script src="../app/js/fonts.js"></script>
+<script src="../app/js/util.js"></script>
+<script src="../app/js/model.js"></script>
+<script src="../app/js/codex.js"></script>
+<script src="../app/js/importer.js"></script>
+<script src="../app/js/layout.js"></script>
+<script src="../app/js/render.js"></script>
+<script>
+(async function () {
+  var out = document.getElementById('out'), pass = 0, fail = 0, list = null;
+  function group(t) { var h = document.createElement('h2'); h.textContent = t; out.appendChild(h); list = document.createElement('ul'); out.appendChild(list); }
+  function ok(cond, msg) {
+    var li = document.createElement('li');
+    li.className = cond ? 'pass' : 'fail';
+    li.textContent = (cond ? '✓ ' : '✗ ') + msg;
+    list.appendChild(li);
+    cond ? pass++ : fail++;
+  }
+  function noOverlap(p, lay) {
+    var bad = null;
+    p.modules.forEach(function (a) { p.modules.forEach(function (b) {
+      if (a === b || bad) return; var na = lay.nodes[a.code], nb = lay.nodes[b.code];
+      if (Math.abs(na.cx - nb.cx) < (na.w + nb.w) / 2 - 0.5 && Math.abs(na.cy - nb.cy) < (na.h + nb.h) / 2 - 0.5) bad = a.code + '/' + b.code;
+    }); });
+    return bad;
+  }
+  /* The validation rules of the earlier (Python-backed) version of this app, restated here so saved files stay readable by it. */
+  function codexAccepts(raw) {
+    if (!raw || raw.version !== 1 || typeof raw.name !== 'string' || !Array.isArray(raw.modules) || !Array.isArray(raw.edges) || !Array.isArray(raw.streams)) return 'top level';
+    var names = raw.streams.map(function (s) { return s.name; });
+    if (raw.streams.some(function (s) { return !s || typeof s.name !== 'string' || !s.name.trim() || !/^#[0-9a-f]{6}$/i.test(s.color); }) || new Set(names).size !== names.length) return 'streams';
+    var codes = new Set();
+    for (var i = 0; i < raw.modules.length; i++) {
+      var m = raw.modules[i];
+      if (['code', 'title', 'term', 'status', 'credits', 'requisiteNotes'].some(function (k) { return typeof m[k] !== 'string'; }) || !Array.isArray(m.streams) ||
+        m.streams.some(function (n) { return names.indexOf(n) < 0; }) || codes.has(m.code)) return 'module ' + m.code;
+      if (!m.code.trim() || !m.title.trim()) return 'module code/title ' + m.code;
+      if (m.year !== null && (!Number.isInteger(m.year) || m.year < 1 || m.year > 20)) return 'module year ' + m.code;
+      codes.add(m.code);
+    }
+    var keys = raw.edges.map(function (e) { return JSON.stringify([e.from, e.to, e.type]); });
+    if (raw.edges.some(function (e) { return !codes.has(e.from) || !codes.has(e.to) || e.from === e.to || ['formal', 'progression', 'pathway'].indexOf(e.type) < 0; }) || new Set(keys).size !== keys.length) return 'edges';
+    var s = raw.settings;
+    if (['manual', 'automatic'].indexOf(s.mode) < 0 || ['vertical', 'radial'].indexOf(s.layout) < 0 || typeof s.creditSize !== 'boolean' || !Array.isArray(s.hiddenEdges) || !Array.isArray(s.hiddenStreams) ||
+      !['nodeSize', 'gapX', 'gapY'].every(function (k) { return Number.isFinite(s[k]) && s[k] >= 10 && s[k] <= 500; })) return 'settings';
+    if (!raw.positions || !raw.radialPositions || !Array.isArray(raw.sources) || !Array.isArray(raw.deletedCodes)) return 'positions/sources';
+    return '';
+  }
+
+  try {
+    group('Parsing');
+    ok(ST.parseStatus('Core').kind === 'core', 'Status "Core" is compulsory');
+    ok(ST.parseStatus('Option').kind === 'optional', 'Status "Option" is optional');
+    var p1 = ST.parseStatus('1A'), p2 = ST.parseStatus('2B'), ps = ST.parseStatus('Option set B');
+    ok(p1.kind === 'pool' && p1.pick === 1 && p1.pool === 'A', '"1A" = choose 1 from pool A');
+    ok(p2.kind === 'pool' && p2.pick === 2 && p2.pool === 'B', '"2B" = choose 2 from pool B');
+    ok(ps.kind === 'pool' && ps.pick === null && ps.pool === 'B' && ps.label === 'Set B', '"Option set B" = option set B (badge "Set B")');
+    ok(ST.normaliseStatus(' 1a ') === '1a' && ST.normaliseStatus('Option set A') === 'Option set A', 'Pool codes are preserved as text');
+    ok(ST.normaliseTerm('T1+T2') === 'T1+T2' && ST.normaliseTerm('Autumn') === 'T1' && ST.normaliseTerm('2') === 'T2', 'Term normalisation');
+    ok(ST.isSpanning({ term: 'T1+T2' }) && !ST.isSpanning({ term: 'T2' }), 'T1+T2 is a year-long (spanning) module');
+    ok(ST.yearFromLevel(4) === 1 && ST.yearFromLevel(7) === 4, 'FHEQ level 4→Year 1, 7→Year 4');
+    ok(JSON.stringify(ST.parseCodeList(' DEMO101, DEMO102 and DEMO103').codes) === '["DEMO101","DEMO102","DEMO103"]', 'Prerequisite text "DEMO101, DEMO102 and DEMO103"');
+    ok(JSON.stringify(ST.parseCodeList('DEMO201; DEMO211').codes) === '["DEMO201","DEMO211"]', 'Prerequisite text "DEMO201; DEMO211"');
+    ok(ST.parseCodeList(' ').codes.length === 0 && ST.parseCodeList('None').codes.length === 0, 'Blank / "None" prerequisites');
+
+    group('Excel import (fictional demo spreadsheet)');
+    var buf = await fetch('../samples/Demo%20Programme%20in%20Applied%20Engineering.xlsx').then(function (r) { if (!r.ok) throw new Error('sample spreadsheet not found'); return r.arrayBuffer(); });
+    var wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+    var sheet = ST.analyseSheet(wb.SheetNames[0], wb.Sheets[wb.SheetNames[0]]);
+    var m = sheet.mapping;
+    ok(m.code === 5 && m.title === 4 && m.term === 0 && m.status === 1 && m.credits === 2 && m.level === 3 && m.prerequisites === 6, 'Columns detected automatically');
+    var parsed = ST.parseSheet(sheet, m, 'test.xlsx');
+    var mods = parsed.modules, map = {};
+    mods.forEach(function (x) { map[x.code] = x; });
+    ok(mods.length === 48, 'All 48 modules imported (got ' + mods.length + ')');
+    ok(parsed.issues.filter(function (i) { return i.level !== 'info'; }).length === 0, 'No import errors or warnings');
+    ok(parsed.issues.some(function (i) { return i.level === 'info' && /equivalent experience/.test(i.msg); }), 'Non-code requisite text reported as information');
+    var years = [0, 0, 0, 0, 0]; mods.forEach(function (x) { years[x.year]++; });
+    ok(years[1] === 11 && years[2] === 12 && years[3] === 12 && years[4] === 13, 'Year counts 11/12/12/13 (from FHEQ levels)');
+    ok(map.DEMO320.term === 'T1+T2' && map.DEMO311.term === 'T2', 'Terms interpreted');
+    ok(mods.filter(function (x) { return x.status === 'Core'; }).length === 27 && mods.filter(function (x) { return x.status === 'Optional'; }).length === 19, '27 core and 19 optional modules ("Option" normalised)');
+    ok(map.DEMO205.status === '1A' && ST.parseStatus(map.DEMO206.status).pool === 'A', 'Option pool 1A kept');
+    ok(JSON.stringify(map.DEMO201.prerequisites) === '["DEMO101","DEMO102","DEMO103"]', 'DEMO201 prerequisites parsed');
+    ok(JSON.stringify(map.DEMO301.prerequisites) === '["DEMO201","DEMO211"]', 'DEMO301 prerequisites parsed');
+    ok(JSON.stringify(map.DEMO312.prerequisites) === '["DEMO212"]' && map.DEMO312.requisiteNotes === 'equivalent experience', 'Non-code requisite text kept in requisite notes');
+    ok(map.DEMO406.credits === null && map.DEMO105.credits === 0, 'Blank and zero credits handled');
+    ok(map.DEMO303.title === 'Thermal Network Design', 'Titles trimmed');
+    ok(map.DEMO101.source.raw['Module code'] === 'DEMO101', 'Original row data preserved');
+
+    group('Project behaviour');
+    var p = ST.newProject('Test', true);
+    p.modules = ST.finaliseImported(p, parsed);
+    ST.suggestStreams(p, true);
+    ok(p.modules.some(function (x) { return x.streams.length > 0; }), 'Streams suggested from module titles');
+    var r = ST.addConnection(p, 'DEMO104', 'DEMO302', 'progression');
+    ok(r.ok && ST.moduleMap(p).DEMO302.prerequisites.length === 0, 'Learning progression does not change prerequisites');
+    var e = ST.findEdge(p, r.id); ST.changeEdgeType(p, e, 'prerequisite');
+    ok(ST.moduleMap(p).DEMO302.prerequisites.indexOf('DEMO104') >= 0 && p.connections.length === 0, 'Changing to formal prerequisite updates prerequisites');
+    ST.addConnection(p, 'DEMO104', 'DEMO401', 'pathway');
+    ST.addConnection(p, 'NOPE', 'DEMO302', 'prerequisite');
+    ok(ST.validate(p).some(function (i) { return /NOPE/.test(i.msg); }), 'Invalid prerequisite reference reported');
+    ST.moduleMap(p).DEMO214.status = '2B';
+    ok(ST.validate(p).some(function (i) { return /pool B/.test(i.msg); }), 'Inconsistent option pool reported');
+    ST.moduleMap(p).DEMO214.status = 'Optional';
+
+    group('Layouts');
+    ['vertical', 'horizontal', 'radial'].forEach(function (kind) {
+      p.display.layout = kind; p.display.layoutMode = 'auto';
+      var lay = ST.computeLayout(p);
+      ok(lay.kind === kind && Object.keys(lay.nodes).length === 48, kind + ': every module placed');
+      var bad = noOverlap(p, lay);
+      ok(!bad, kind + ': no overlapping modules' + (bad ? ' (' + bad + ')' : ''));
+      var n43 = lay.nodes.DEMO320, t1 = lay.nodes.DEMO301, t2 = lay.nodes.DEMO311; // year-3 T1+T2, T1 and T2 modules
+      if (kind === 'vertical') {
+        ok(mods.every(function (x) { return mods.every(function (y) { return x.year >= y.year || lay.nodes[x.code].cy > lay.nodes[y.code].cy; }); }), 'vertical: every earlier year sits below every later year');
+        ok(n43.span && n43.cy + n43.h / 2 >= t1.cy + t1.h / 2 - 1 && n43.cy - n43.h / 2 <= t2.cy - t2.h / 2 + 1, 'vertical: year-long card spans the T1 and T2 rows');
+      } else if (kind === 'horizontal') {
+        ok(mods.every(function (x) { return mods.every(function (y) { return x.year <= y.year || lay.nodes[x.code].cx > lay.nodes[y.code].cx; }); }), 'horizontal: every earlier year sits left of every later year');
+        ok(n43.span && n43.cx - n43.w / 2 <= t1.cx - t1.w / 2 + 1 && n43.cx + n43.w / 2 >= t2.cx + t2.w / 2 - 1, 'horizontal: year-long card spans the T1 and T2 columns');
+      } else {
+        var rad = function (c) { var n = lay.nodes[c]; return Math.hypot(n.cx, n.cy); };
+        ok(rad('DEMO101') < rad('DEMO201') && rad('DEMO201') < rad('DEMO301') && rad('DEMO301') < rad('DEMO401'), 'radial: later years on outer rings');
+        ok(Object.keys(lay.nodes).every(function (c) { return lay.nodes[c].cy < 0; }), 'radial: all modules above the baseline (semicircle)');
+      }
+      var ex = ST.buildExportSVG(p);
+      var nodesInSvg = (ex.svg.match(/<g class="node[" ]/g) || []).length;
+      ok(nodesInSvg === 48, kind + ': SVG export contains all 48 modules (got ' + nodesInSvg + ')');
+    });
+    p.display.layout = 'vertical';
+    var ex = ST.buildExportSVG(p);
+    ok(ex.svg.indexOf('stroke-dasharray="7 4.5"') >= 0, 'Optional modules have dashed borders in export');
+    ok(ex.svg.indexOf('@font-face') >= 0 && ex.svg.indexOf('Libre Baskerville') >= 0, 'Exports embed the brand fonts (Inter, Libre Baskerville)');
+
+    p.display.creditSize = true;
+    var lc = ST.computeLayout(p);
+    ok(lc.nodes.DEMO105.w === lc.nodes.DEMO101.w && ST.computeLayout(Object.assign({}, p, { modules: p.modules.map(function (x) { return x.code === 'DEMO101' ? Object.assign({}, x, { credits: 30 }) : x; }) })).nodes.DEMO101.w === 2 * lc.nodes.DEMO101.w,
+      'Credit sizing: a 30-credit module is twice as wide as a 15-credit one');
+
+    group('Manual positions');
+    ['vertical', 'horizontal', 'radial'].forEach(function (kind) {
+      var q = ST.clone(p);
+      q.display.layout = kind; q.display.layoutMode = 'manual';
+      var lay = ST.computeLayout(q);
+      var n = lay.nodes.DEMO101;
+      var res = lay.constrain('DEMO101', n.cx + 140, n.cy - 400); // drag far towards later years
+      ST.moduleMap(q).DEMO101.pos = {}; ST.moduleMap(q).DEMO101.pos[kind] = res.pos;
+      var saved = JSON.parse(JSON.stringify(ST.toCodex(q)));
+      var re = ST.fromCodex(saved);
+      var n2 = ST.computeLayout(re).nodes.DEMO101;
+      ok(Math.abs(n2.cx - res.cx) < 1.5 && Math.abs(n2.cy - res.cy) < 1.5, kind + ': dragged position survives save and reopen');
+      var moved = kind === 'horizontal' ? Math.abs(n2.cx - n.cx) : kind === 'radial' ? Math.abs(Math.hypot(n2.cx, n2.cy) - Math.hypot(n.cx, n.cy)) : Math.abs(n2.cy - n.cy);
+      ok(moved <= 60, kind + ': a module cannot be dragged out of its year/term (moved ' + Math.round(moved) + ' px along the progression)');
+    });
+
+    group('Codex JSON compatibility');
+    var out1 = ST.toCodex(p);
+    ok(codexAccepts(out1) === '', 'Saved file passes the earlier version\'s validation' + (codexAccepts(out1) ? ' (' + codexAccepts(out1) + ')' : ''));
+    ok(out1.edges.some(function (x) { return x.type === 'formal' && x.from === 'DEMO104' && x.to === 'DEMO302'; }) && out1.edges.some(function (x) { return x.type === 'pathway'; }), 'Formal prerequisites saved as "formal" edges, other connections kept');
+    ok(!out1.edges.some(function (x) { return x.from === 'NOPE'; }) && out1.skillTreeBuilder.unresolvedPrerequisites.some(function (u) { return u.from === 'NOPE'; }), 'Unresolved prerequisites kept outside the edge list');
+    var back = ST.fromCodex(JSON.parse(JSON.stringify(out1)));
+    var same = back.modules.length === p.modules.length && back.modules.every(function (x) {
+      var o = ST.moduleMap(p)[x.code];
+      return o && o.title === x.title && o.year === x.year && o.term === x.term && o.status === x.status && o.credits === x.credits && o.level === x.level &&
+        o.prerequisites.join() === x.prerequisites.join() && o.streams.join() === x.streams.join() && (o.source && o.source.raw ? JSON.stringify(o.source.raw) === JSON.stringify(x.source.raw) : true);
+    });
+    ok(same, 'Round trip keeps every module field, stream, prerequisite and original spreadsheet row');
+    ok(back.connections.length === p.connections.length && JSON.stringify(back.display) === JSON.stringify(p.display), 'Round trip keeps connections and all display settings');
+
+    var cx = await fetch('../samples/' + encodeURIComponent('Demo Programme in Applied Engineering.json')).then(function (r) { return r.ok ? r.json() : null; });
+    ok(!!cx && ST.isCodexProject(cx) && codexAccepts(cx) === '', 'Sample project file is in the Codex format and passes its validation');
+    if (cx) {
+      var cp = ST.readProjectFile(cx);
+      ok(cp.modules.some(function (x) { return x.streams.length > 1; }), 'Modules can belong to several streams');
+      ok(cp.modules.length === 48 && ST.getEdges(cp).length >= 19, 'Sample project opens (48 modules, ' + ST.getEdges(cp).length + ' connections)');
+    }
+    // a file written by the earlier app (no skillTreeBuilder key)
+    var plain = { version: 1, name: 'Plain', modules: [
+      { code: 'A1', title: 'Alpha', year: 1, term: 'T1', status: 'Option set A', credits: '15', streams: ['S'], requisiteNotes: '' },
+      { code: 'B1', title: 'Beta', year: 1, term: 'T1+T2', status: 'Core', credits: '30', streams: [], requisiteNotes: 'or equivalent', extraKey: 7 }],
+      streams: [{ name: 'S', color: '#ff0000' }], edges: [{ from: 'A1', to: 'B1', type: 'progression' }],
+      positions: { A1: { x: 10, y: 20 } }, radialPositions: {}, settings: { optional: true, labels: true, nodeSize: 216, gapX: 26, gapY: 48, mode: 'automatic', layout: 'radial', creditSize: true, hiddenStreams: [], highlight: 'S', hiddenEdges: ['pathway'] },
+      sources: [], deletedCodes: ['Z9'], futureKey: { keep: true } };
+    var pp = ST.readProjectFile(JSON.parse(JSON.stringify(plain)));
+    ok(pp.display.layout === 'radial' && pp.display.nodeWidth === 216 && pp.display.edgeVisible.pathway === false && pp.display.highlightStream === pp.streams[0].id, 'Settings of an earlier-app file are applied');
+    ok(ST.parseStatus(ST.moduleMap(pp).A1.status).label === 'Set A' && ST.moduleMap(pp).B1.requisiteNotes === 'or equivalent' && pp.connections.length === 1, 'Option sets, requisite notes and connections read');
+    var pout = ST.toCodex(pp);
+    ok(pout.futureKey && pout.futureKey.keep && pout.positions.A1.x === 10 && pout.modules[1].extraKey === 7 && pout.deletedCodes[0] === 'Z9', 'Unknown keys, the other app\'s positions and deleted codes are written back unchanged');
+    ok(codexAccepts(pout) === '', 'Re-saved earlier-app file still passes its validation');
+
+    group('Other');
+    ok(!!window.PptxGenJS, 'PowerPoint library available');
+    ok((window.ST_FONTS || []).length === 5, 'Brand fonts embedded (Inter ×4, Libre Baskerville)');
+  } catch (err) {
+    if (!list) group('Error');
+    ok(false, 'Exception: ' + err.message);
+    console.error(err);
+  }
+  document.getElementById('summary').innerHTML = '<b class="' + (fail ? 'fail' : 'pass') + '">' + pass + ' passed, ' + fail + ' failed</b>';
+  window.__TEST_RESULT = { pass: pass, fail: fail };
+})();
+</script>
+</body>
+</html>
