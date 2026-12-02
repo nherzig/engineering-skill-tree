@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Engineering Skill Tree Builder</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 8v7m0 0L8 23m8-8 8 8" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="7" r="3.2" fill="currentColor"/><circle cx="8" cy="24" r="3.2" fill="currentColor"/><circle cx="24" cy="24" r="3.2" fill="currentColor"/></svg></span>
+      <div><strong>Engineering Skill Tree</strong><span>Programme editor</span></div>
+    </div>
+    <div class="file-actions">
+      <button id="newProject">New</button>
+      <button id="openProject">Open project</button>
+      <button id="saveProject">Save project</button>
+      <button id="importExcel" class="primary">Import Excel</button>
+      <details id="exportMenu" class="menu"><summary>Export <span aria-hidden="true">⌄</span></summary>
+        <div class="menu-items">
+          <button data-export="png">High-resolution PNG</button>
+          <button data-export="svg">Vector SVG</button>
+          <button data-export="excel">Module data · Excel</button>
+          <button data-export="powerpoint">Editable PowerPoint</button>
+        </div>
+      </details>
+    </div>
+  </header>
+  <section class="project-bar" aria-label="Programme">
+    <div class="programme">
+      <div class="programme-heading"><h1 id="projectName">Untitled programme</h1><button id="renameProject" class="quiet small" aria-label="Rename programme" title="Rename programme">✎</button></div>
+      <p id="projectMeta"></p>
+    </div>
+    <div class="tabs" aria-label="Workspace view">
+      <button data-view="graph" aria-pressed="true">Skill tree</button>
+      <button data-view="table" aria-pressed="false">Modules</button>
+      <button data-view="connections" aria-pressed="false">Connections</button>
+    </div>
+  </section>
+  <main class="workspace">
+    <aside class="sidebar left" aria-label="Display and streams">
+      <div class="sidebar-content">
+        <section class="panel">
+          <div class="panel-heading"><h2>Engineering streams</h2><button class="small quiet" id="addStream" title="Add stream" aria-label="Add stream">＋</button></div>
+          <div id="streamList"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><h2>Display</h2></div>
+          <div id="displaySettings" class="settings"></div>
+        </section>
+        <section class="panel legend">
+          <div class="panel-heading"><h2>Graph legend</h2></div>
+          <div class="legend-row"><span class="node-key"></span>Core module</div>
+          <div class="legend-row"><span class="node-key dashed"></span>Optional / option pool</div>
+          <div class="legend-row"><span class="edge-key formal"></span>Formal prerequisite</div>
+          <div class="legend-row"><span class="edge-key progression"></span>Learning progression</div>
+          <div class="legend-row"><span class="edge-key pathway"></span>Suggested pathway</div>
+        </section>
+      </div>
+    </aside>
+    <section class="editor" aria-label="Editor">
+      <div class="toolbar">
+        <div class="tool-group">
+          <button id="undo" class="quiet" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+          <button id="redo" class="quiet" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+        </div>
+        <div class="tool-group">
+          <button id="autoLayout" title="Switch to automatic layout">Automatic layout</button>
+          <select id="layoutPicker" aria-label="Layout style" title="Layout style">
+            <option value="vertical">Vertical</option>
+            <option value="radial">Semicircle</option>
+          </select>
+          <button id="addModule">＋ Module</button>
+          <button id="addConnection">＋ Connection</button>
+        </div>
+      </div>
+      <div id="graphPanel" class="graph-panel">
+        <svg id="viewport" aria-label="Interactive engineering skill tree" xmlns="http://www.w3.org/2000/svg">
+          <g id="svgDefs"></g>
+          <g id="drawing"></g>
+        </svg>
+        <div id="emptyGraph" class="empty-state" hidden></div>
+        <div class="graph-footer">
+          <select id="goToYear" class="direction" aria-label="Jump to academic year" title="Jump to academic year"></select>
+          <div class="zoom" aria-label="Zoom controls">
+            <button id="zoomOut" aria-label="Zoom out">−</button><output id="zoomLevel">100%</output><button id="zoomIn" aria-label="Zoom in">＋</button><button id="fit">Fit</button>
+          </div>
+        </div>
+      </div>
+      <div id="tablePanel" class="table-panel" hidden></div>
+      <footer class="status-bar"><span id="status" role="status">Ready</span><span id="viewStats"></span></footer>
+    </section>
+    <aside class="sidebar right" aria-label="Properties">
+      <div class="sidebar-content" id="inspector"></div>
+    </aside>
+  </main>
+  <input type="file" id="excelFile" accept=".xlsx,.xlsm" hidden>
+  <input type="file" id="projectFile" accept=".json,application/json" hidden>
+  <dialog id="dialog"></dialog>
+</body>
+</html>
