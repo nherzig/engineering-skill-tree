@@ -20,7 +20,7 @@ Project files use the same JSON format as the previous, Python-based version of 
 ## 1. Running it on Windows
 
 1. Download or clone this repository, and keep its files together. Any folder works, for example `Documents` or a shared drive.
-2. Double-click **`Start Skill Tree Builder.bat`**, or double-click **`index.html`**.
+2. Open **`index.html`** in Microsoft Edge or Google Chrome. If double-clicking opens another browser, right-click the file and choose **Open with**.
 
 That's all. Python is no longer needed. Nothing needs installing, no internet connection is needed, and there are no accounts or cloud services. Everything runs inside the browser on your own PC.
 
